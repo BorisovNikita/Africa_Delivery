@@ -1,0 +1,67 @@
+@startuml
+title Deployment Diagram — Africa Delivery (V1, по регионам)
+
+node "AWS af-south-1 (Кейптаун)" as AWS {
+  node "AZ-1" as AZ1 {
+    node "App instance 1" as App1
+    database "Managed PostgreSQL primary" as PG1
+    database "Managed Redis primary" as R1
+  }
+  node "AZ-2" as AZ2 {
+    node "App instance 2" as App2
+    database "Managed PostgreSQL standby" as PG2
+    database "Managed Redis replica" as R2
+  }
+  node "Managed очередь" as Q
+  node "Object Storage + CDN" as S3
+  node "Immutable Audit Bucket" as Audit
+  node "Residency Adapter" as RA
+  App1 --> PG1
+  App1 --> R1
+  App2 --> PG2
+  App2 --> R2
+  PG1 --> PG2 : репликация
+  R1 --> R2 : репликация
+  App1 --> Q
+  App2 --> Q
+  App1 --> S3
+  App2 --> S3
+  App1 --> Audit
+  App2 --> Audit
+  App1 --> RA
+  App2 --> RA
+}
+
+node "Локальный контур Нигерия (Lagos)" as NG {
+  node "Private cloud / colocation" as NGCloud {
+    database "NG PII Vault" as NGPii
+    database "NG Consent Registry" as NGConsent
+    database "NG Payment Token Vault + HSM" as NGPay
+  }
+}
+
+node "Локальный контур Кения (Nairobi)" as KE {
+  node "Private cloud / colocation" as KECloud {
+    database "KE PII Vault" as KEPii
+    database "KE Consent Registry" as KEConsent
+    database "KE Payment Token Vault + HSM" as KEPay
+  }
+}
+
+node "AWS eu-central-1 (Франкфурт)" as EU {
+  database "Masked Analytics Warehouse" as EUAnalytics
+}
+
+RA --> NGCloud : HTTPS/VPN, только токены/ПДн NG
+RA --> KECloud : HTTPS/VPN, только токены/ПДн KE
+RA --> EUAnalytics : только маски/агрегаты
+
+cloud "Партнёры" {
+  node "M-Pesa / Flutterwave / Paystack" as Pay
+  node "Sendbox / Sendy" as Log
+  node "SMS/USSD / WhatsApp" as Msg
+}
+App1 --> Pay : HTTPS
+App1 --> Log : HTTPS
+App1 --> Msg : HTTPS
+@enduml

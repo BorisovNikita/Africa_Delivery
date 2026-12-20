@@ -1,0 +1,26 @@
+@startuml
+title Value Stream — Africa Delivery MVP (V1)
+
+left to right direction
+skinparam rectangle {
+  BackgroundColor #F8F9FA
+  BorderColor #333333
+}
+
+rectangle "1. Discover\n(L2-01.1 Каталог\nL2-01.2 Поиск\nL2-01.3 Карточка)" as S1
+rectangle "2. Select & Cart\n(L2-02.1 Корзина/заказ)" as S2
+rectangle "3. Pay\n(L2-03.1 Приём платежей\nL2-03.2 Сверка)" as S3
+rectangle "4. Fulfill & Deliver\n(L2-02.2 Зоны доставки\nL2-04.1 Sendbox/Sendy\nL2-04.2 Трекинг)" as S4
+rectangle "5. Notify & Support\n(L2-06.1 SMS/WhatsApp\nL2-06.2 Кабинет\nL2-06.3 USSD/SMS\nL2-07.3 Возвраты)" as S5
+rectangle "6. Settle & Comply\n(L2-03.3 Выплаты\nL2-07.1 Согласия\nL2-07.2 Локальные ПДн\nL2-08.3 Аудит)" as S6
+rectangle "Enablers\n(L2-05.1 WhatsApp онбординг\nL2-05.2 Товары\nL2-05.3 KYC/Admin\nL2-08.1 CEO-дашборд\nL2-08.2 Наблюдаемость)" as E1
+
+S1 --> S2 : товар выбран
+S2 --> S3 : заказ создан
+S3 --> S4 : оплата подтверждена
+S4 --> S5 : статус/трекинг
+S5 --> S6 : завершение/возврат/выплата
+E1 ..> S1 : каталог и модерация
+E1 ..> S3 : KYC/лимиты
+E1 ..> S6 : согласия/аудит/выплаты
+@enduml
