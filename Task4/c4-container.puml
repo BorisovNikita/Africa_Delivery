@@ -1,0 +1,70 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Container — Africa Delivery (V1, данные по регионам)
+
+Person(buyer, "Покупатель", "Android/PWA, 3G")
+Person(seller, "Продавец", "WhatsApp/USSD")
+Person(admin, "Администратор / DPO", "Модерация, KYC, согласия")
+Person(ceo, "CEO / инвестор", "Дашборд")
+
+System_Ext(payment, "M-Pesa / Flutterwave / Paystack", "Партнёрские платежи")
+System_Ext(logistics, "Sendbox / Sendy", "Партнёрская логистика")
+System_Ext(smsWa, "SMS/USSD-шлюз, WhatsApp Business API", "Уведомления и онбординг")
+System_Ext(regulators, "NDPC / ODPC / DPO", "Регуляторы и аудит")
+
+Container_Boundary(coreRegion, "AWS af-south-1 (Кейптаун) — Core, не-ПДн") {
+  Container(monolith, "Модульный монолит V1", "Go, managed runtime", "Catalog, Ordering, Payments-Adapter, Notifications, Seller-Onboarding, Admin, Analytics; хранит токены/маски, не сырые ПДн")
+  ContainerDb(coreDb, "Managed PostgreSQL", "PostgreSQL", "Каталог, заказы без сырых ПДн, статусы, аналитика")
+  ContainerDb(redis, "Managed Redis", "Redis", "Кэш каталога, сессии, идемпотентность")
+  Container(queue, "Managed очередь", "SQS-совместимая", "Уведомления, асинхронные заказы")
+  Container(cdn, "CDN + Object Storage", "S3/CloudFront", "Изображения товаров, статика")
+  Container(audit, "Immutable Audit Log", "WORM/S3", "Журналы аудита и безопасности")
+  Container(residencyAdapter, "Residency Adapter API", "Go/HTTPS", "Единый интерфейс к локальным enclave: PII, consent, payment tokens")
+}
+
+Container_Boundary(ngEnclave, "Локальный контур Нигерии (Lagos) — Compliance Enclave") {
+  ContainerDb(ngPiiDb, "NG PII Vault", "PostgreSQL/private cloud", "ПДн покупателей/продавцов Нигерии, KYC")
+  ContainerDb(ngConsent, "NG Consent Registry", "PostgreSQL/private cloud", "Согласия NDPR/NDPA, аудит")
+  ContainerDb(ngPayTokens, "NG Payment Token Vault", "PostgreSQL/HSM", "Токены платёжных идентификаторов Нигерии")
+}
+
+Container_Boundary(keEnclave, "Локальный контур Кении (Nairobi) — Compliance Enclave") {
+  ContainerDb(kePiiDb, "KE PII Vault", "PostgreSQL/private cloud", "ПДн покупателей/продавцов Кении")
+  ContainerDb(keConsent, "KE Consent Registry", "PostgreSQL/private cloud", "Согласия DPA/KICA")
+  ContainerDb(kePayTokens, "KE Payment Token Vault", "PostgreSQL/HSM", "Токены платёжных идентификаторов Кении")
+}
+
+Container_Boundary(euRegion, "AWS eu-central-1 (Франкфурт) — только маскированная аналитика") {
+  ContainerDb(maskedAnalytics, "Masked Analytics Warehouse", "BigQuery/Redshift", "Агрегаты и маски без ПДн; DTIA/SCC")
+}
+
+Rel(buyer, monolith, "Каталог, заказ, оплата, статус", "HTTPS/PWA")
+Rel(seller, monolith, "Онбординг, товары, выплаты", "WhatsApp/USSD/HTTPS")
+Rel(admin, monolith, "Модерация, KYC, согласия", "HTTPS")
+Rel(ceo, monolith, "Дашборд", "HTTPS")
+
+Rel(monolith, coreDb, "Чтение/запись не-ПДн", "SQL")
+Rel(monolith, redis, "Кэш/сессии", "Redis")
+Rel(monolith, queue, "Уведомления/заказы", "API")
+Rel(monolith, cdn, "Изображения/статика", "HTTPS")
+Rel(monolith, audit, "Аудит", "WORM")
+Rel(monolith, residencyAdapter, "PII/consent/tokens", "HTTPS")
+Rel(residencyAdapter, ngPiiDb, "ПДн Нигерии", "HTTPS/private")
+Rel(residencyAdapter, ngConsent, "Согласия Нигерии", "HTTPS/private")
+Rel(residencyAdapter, ngPayTokens, "Токены Нигерии", "HTTPS/private")
+Rel(residencyAdapter, kePiiDb, "ПДн Кении", "HTTPS/private")
+Rel(residencyAdapter, keConsent, "Согласия Кении", "HTTPS/private")
+Rel(residencyAdapter, kePayTokens, "Токены Кении", "HTTPS/private")
+Rel(monolith, maskedAnalytics, "Только маски/агрегаты", "HTTPS")
+
+Rel(monolith, payment, "Платежи", "API")
+Rel(monolith, logistics, "Логистика", "API")
+Rel(monolith, smsWa, "SMS/WhatsApp", "API")
+Rel(regulators, audit, "Аудит/отчётность", "HTTPS")
+Rel(regulators, ngConsent, "Проверка согласий NG", "HTTPS")
+Rel(regulators, keConsent, "Проверка согласий KE", "HTTPS")
+
+@enduml

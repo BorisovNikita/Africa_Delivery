@@ -1,0 +1,66 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Покупатель" as Buyer
+actor "Продавец" as Seller
+actor "Администратор" as Admin
+actor "CEO / инвестор" as CEO
+actor "Платёжный партнёр" as Payment
+actor "Логистический партнёр" as Logistics
+actor "SMS/USSD-шлюз" as SMS
+actor "WhatsApp Business API" as WA
+actor "Регулятор / DPO" as Regulator
+
+rectangle "Africa Delivery MVP (V1: модульный монолит + managed)" {
+  usecase "Просмотр каталога и поиск" as UC1
+  usecase "Карточка товара" as UC2
+  usecase "Корзина и оформление заказа" as UC3
+  usecase "Оплата M-Pesa/Flutterwave/Paystack/наличные" as UC4
+  usecase "Отслеживание заказа" as UC5
+  usecase "Уведомления SMS/WhatsApp" as UC6
+  usecase "Регистрация/вход покупателя" as UC7
+  usecase "Онбординг продавца через WhatsApp" as UC8
+  usecase "Управление товарами продавца" as UC9
+  usecase "Выплаты продавцу в тот же день" as UC10
+  usecase "Модерация каталога и KYC" as UC11
+  usecase "Разбор споров и возвратов" as UC12
+  usecase "Базовая аналитика для CEO" as UC13
+  usecase "Управление согласиями" as UC14
+  usecase "Офлайн-заказ через USSD/SMS" as UC15
+  usecase "Хранение персональных данных в стране" as UC16
+}
+
+Buyer --> UC1
+Buyer --> UC2
+Buyer --> UC3
+Buyer --> UC4
+Buyer --> UC5
+Buyer --> UC6
+Buyer --> UC7
+Buyer --> UC15
+
+Seller --> UC8
+Seller --> UC9
+Seller --> UC10
+Seller --> UC6
+
+Admin --> UC11
+Admin --> UC12
+Admin --> UC14
+
+CEO --> UC13
+
+Regulator --> UC14
+Regulator --> UC16
+
+UC4 --> Payment
+UC5 --> Logistics
+UC6 --> SMS
+UC6 --> WA
+UC8 --> WA
+UC15 --> SMS
+UC10 --> Payment
+UC16 --> UC14
+
+@enduml

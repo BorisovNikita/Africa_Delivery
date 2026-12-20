@@ -1,0 +1,42 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Context — Africa Delivery MVP (V1: модульный монолит + managed)
+
+Person(buyer, "Покупатель", "Android/PWA, 3G, оплата M-Pesa/Flutterwave/Paystack/наличные, отслеживание заказа")
+Person(seller, "Продавец", "МСП, онбординг через WhatsApp/USSD, выплаты в тот же день")
+Person(admin, "Администратор / KYC / поддержка", "Модерация каталога, KYC, споры, возвраты")
+Person(ceo, "CEO / инвестор", "Дашборд: регистрации, заказы, выручка")
+
+System(africaDelivery, "Africa Delivery", "Модульный монолит: catalog, ordering, payments-adapter, notifications, seller-onboarding, admin, analytics. Managed PostgreSQL/Redis, object storage, CDN, managed-очередь, 2 AZ + DR")
+
+System_Ext(mpesa, "M-Pesa", "Мобильный кошелёк, Кения")
+System_Ext(flutterwave, "Flutterwave", "Платёжный агрегатор, Нигерия/Кения")
+System_Ext(paystack, "Paystack", "Платёжный агрегатор, Нигерия")
+System_Ext(sendbox, "Sendbox", "Логистика, Нигерия")
+System_Ext(sendy, "Sendy", "Логистика, Кения")
+System_Ext(whatsapp, "WhatsApp Business API", "Уведомления и онбординг продавцов")
+System_Ext(smsUssd, "SMS/USSD-шлюз", "SMS-уведомления, офлайн-заказ, USSD-онбординг")
+System_Ext(appStores, "App Store / Google Play", "Публикация PWA/Android, диплинки")
+System_Ext(regulators, "Регуляторы / DPO", "NDPR/POPIA/KICA, локализация персональных данных, согласия")
+System_Ext(localCloud, "Локальный контур / private cloud", "Хранение персональных данных в стране (Нигерия/Кения)")
+
+Rel(buyer, africaDelivery, "Просмотр каталога, заказ, оплата, отслеживание", "PWA/Android, 3G")
+Rel(seller, africaDelivery, "Онбординг, товары, заказы, выплаты", "WhatsApp/USSD/веб")
+Rel(admin, africaDelivery, "Модерация, KYC, споры, возвраты", "Admin UI")
+Rel(ceo, africaDelivery, "Дашборд регистраций/заказов/выручки", "Веб/мобильный")
+
+Rel(africaDelivery, mpesa, "Инициирование платежа, статус", "API")
+Rel(africaDelivery, flutterwave, "Инициирование платежа, статус", "API")
+Rel(africaDelivery, paystack, "Инициирование платежа, статус", "API")
+Rel(africaDelivery, sendbox, "Создание отправления, трекинг", "API")
+Rel(africaDelivery, sendy, "Создание отправления, трекинг", "API")
+Rel(africaDelivery, whatsapp, "Уведомления, онбординг продавца", "API")
+Rel(africaDelivery, smsUssd, "SMS-уведомления, USSD-заказ", "API/SMPP")
+Rel(africaDelivery, appStores, "Публикация, диплинки", "Store/Deep links")
+Rel(africaDelivery, regulators, "Согласия, аудит, отчётность", "Отчётность/API")
+Rel(africaDelivery, localCloud, "Хранение и обработка персональных данных", "Private cloud/API")
+
+@enduml
